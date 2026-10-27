@@ -617,3 +617,17 @@ void remove(struct proc *p)
 
   panic("rq missing");
 }
+
+struct proc* pop(void)
+{
+  if(!holding(&ptable.lock))
+    panic("rq pop ptable.lock");
+
+  if(rqcount == 0)
+    return 0;
+
+  struct proc* p = readyqueue[0];
+  remove(p);
+
+  return p;
+}
