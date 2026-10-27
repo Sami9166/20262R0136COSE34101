@@ -13,6 +13,12 @@ struct {
 } ptable;
 
 static struct proc *initproc;
+struct proc *readyqueue[NPROC];
+int rqcount = 0;
+
+static void insert(struct proc *p);
+static void remove(struct proc *p);
+static struct proc* pop(void);
 
 int nextpid = 1;
 extern void forkret(void);
@@ -558,4 +564,36 @@ setnice(int pid, int nice)
 
   release(&ptable.lock);
   return -1;
+}
+
+void insert(struct proc *p)
+{
+  struct proc *prev;
+  int idx;
+
+  if(!holding(&ptable.lock))
+    panic("rq insert ptable.lock");
+
+  if(p->state != RUNNABLE)
+    panic("rq insert isn't RUNNING");
+  
+  for(int i = 0; i< rqcount; i++){
+    if(readyqueue[i] == p)
+      panic("rq duplicate");
+  }
+
+  if(rqcount >= NPROC)
+    panic("rq is full");
+  
+  
+  for(idx = rqcount; idx > 0; idx--) {
+    prev = readyqueue[idx - 1];
+    
+    if(prev->priority < p->priority) break;
+    else if(prev->priority == p->priority && prev->pid > p->pid) break;
+    
+    readyqueue[idx] = prev;
+  }
+  readyqueue[idx] = p;
+  rqcount++;
 }
