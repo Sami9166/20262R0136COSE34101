@@ -575,7 +575,7 @@ void insert(struct proc *p)
     panic("rq insert ptable.lock");
 
   if(p->state != RUNNABLE)
-    panic("rq insert isn't RUNNING");
+    panic("rq insert isn't RUNNABLE");
   
   for(int i = 0; i< rqcount; i++){
     if(readyqueue[i] == p)
@@ -596,4 +596,24 @@ void insert(struct proc *p)
   }
   readyqueue[idx] = p;
   rqcount++;
+}
+
+void remove(struct proc *p)
+{
+
+  if(!holding(&ptable.lock))
+    panic("rq remove ptable.lock");
+  
+  for(int i = 0; i < rqcount; i++){
+    if(readyqueue[i] == p){
+      for(int j = i; j < rqcount - 1; j++)
+        readyqueue[j] = readyqueue[j + 1];
+      
+      rqcount--;
+      readyqueue[rqcount] = 0;
+      return;
+    }
+  }
+
+  panic("rq missing");
 }
