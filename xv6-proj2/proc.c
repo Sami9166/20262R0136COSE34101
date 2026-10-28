@@ -641,3 +641,26 @@ struct proc* pop(void)
 
   return p;
 }
+
+void comparepriority(void)
+{
+  struct proc *p;
+  struct proc *q;
+
+  p = myproc();
+  if(p == 0) return;
+
+  acquire(&ptable.lock);
+
+  if(p->state == RUNNING && rqcount > 0)
+  {
+    q = readyqueue[0];
+    if(q->priority < p-> priority || (q->priority == p->priority && q->pid > p->pid)){
+      p->state = RUNNABLE;
+      insert(p);
+      sched();
+    }
+  }
+
+  release(&ptable.lock);
+}
