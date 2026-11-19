@@ -387,11 +387,32 @@ void
 page_fault(void)
 {
   uint va = rcr2();
-  if(va < 0) {
-    panic("Invalid access");
+  pde_t *pgdir = myproc()->pgdir;
+  pte_t *pte = walkpgdir(pgdir, (void *)va, 0);
+
+  if((va >= KERNBASE) || !pte || !(*pte & PTE_P) || !(*pte & PTE_U)){
+    myproc()->killed = 1;
     return;
   }
-  
+  else{
+    uint pa;
+    char *mem;
+
+    pa = PTE_ADDR(*pte);
+    if(get_refcount(pa) > 1){
+      if((mem = kalloc()) == 0){
+        myproc()->killed = 1;
+        return;
+      }
+      memmove(mem, P2V(pa), PGSIZE);
+      *pte = V2P(mem) | PTE_FLAGS(*pte) | PTE_W;
+      dec_refcount(pa);
+    }
+    else {
+      *pte = *pte | PTE_W;
+    }
+  }
+  lcr3(V2P(myproc()->pgdir));
   return;
 }
 
